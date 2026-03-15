@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Stream Canvas</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{
+  width:100%;height:100%;
+  background:transparent !important;
+  overflow:hidden;
+}
+#canvas{
+  position:fixed;
+  top:0;left:0;
+  width:100%;height:100%;
+  background:transparent;
+  pointer-events:none;
+}
+.cel{
+  position:absolute;
+  pointer-events:none;
+  transform-origin:top left;
+}
+</style>
+</head>
+<body>
+<div id="canvas"></div>
+<script>
+let elements=[], ws=null;
+
+function connectWS(){
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  ws=new WebSocket(`${proto}//${location.host}`);
+  ws.onopen=()=>console.log('Canvas WS connected');
+  ws.onclose=()=>{console.log('Canvas WS disconnected');setTimeout(connectWS,2000);};
+  ws.onmessage=(e)=>handleMsg(JSON.parse(e.data));
+}
+
+function handleMsg(msg){
+  switch(msg.type){
+    case 'init': elements=msg.elements; renderAll(); break;
+    case 'add_element': if(!elements.find(e=>e.id===msg.element.id))elements.push(msg.element); renderEl(msg.element); break;
+    case 'update_element':
+      elements=elements.map(e=>e.id===msg.element.id?{...e,...msg.element}:e);
+      applyUpdate(msg.element);
+      break;
+    case 'delete_element':
+      elements=elements.filter(e=>e.id!==msg.id);
+      document.querySelector(`[data-id="${msg.id}"]`)?.remove();
+      break;
+    case 'toggle_visibility':
+      elements=elements.map(e=>e.id===msg.id?{...e,hidden:msg.hidden}:e);
+      const domEl=document.querySelector(`[data-id="${msg.id}"]`);
+      if(domEl)domEl.style.display=msg.hidden?'none':'';
+      break;
+    case 'media_control': {
+      const vid = document.querySelector(`[data-id="${msg.id}"] video`);
+      if (vid) {
+        if (msg.action === 'play')   vid.play();
+        if (msg.action === 'pause')  vid.pause();
+        if (msg.action === 'volume') vid.volume = msg.value;
+      }
+      break;
+    }
+    case 'clear_all':
+      elements=[];
+      document.getElementById('canvas').innerHTML='';
+      break;
+    case 'reorder':
+      elements.sort((a,b)=>msg.elements.indexOf(a.id)-msg.elements.indexOf(b.id));
+      elements.forEach((el,i)=>{
+        const d=document.querySelector(`[data-id="${el.id}"]`);
+        if(d)d.style.zIndex=i+1;
+      });
+      break;
+  }
+}
+
+function renderAll(){
+  const canvas=document.getElementById('canvas');
+  canvas.innerHTML='';
+  elements.forEach(renderEl);
+}
+
+function renderEl(el){
+  const canvas=document.getElementById('canvas');
+  const existing=canvas.querySelector(`[data-id="${el.id}"]`);
+  if(existing)existing.remove();
+
+  const div=document.createElement('div');
+  div.className='cel';
+  div.dataset.id=el.id;
+  div.style.left=el.x+'px';
+  div.style.top=el.y+'px';
+  div.style.display=el.hidden?'none':'';
+  div.style.zIndex=(elements.indexOf(el)+1)||1;
+
+  if(el.type==='text'){
+    const span=document.createElement('span');
+    const alpha=(el.bgOpacity||0)/100;
+    const hx=el.bgColor||'#000000';
+    const r=parseInt(hx.slice(1,3),16),g=parseInt(hx.slice(3,5),16),b=parseInt(hx.slice(5,7),16);
+    span.textContent=el.text;
+    span.style.cssText=`display:inline-block;font-family:${el.font||'Impact'};font-size:${el.fontSize||60}px;color:${el.color||'#fff'};font-weight:${el.bold?'900':'400'};font-style:${el.italic?'italic':'normal'};white-space:pre-wrap;word-break:break-word;padding:4px 8px;background:rgba(${r},${g},${b},${alpha});border-radius:4px;text-shadow:${el.shadow?'2px 2px 6px rgba(0,0,0,0.8)':'none'};-webkit-text-stroke:${el.outline?'2px #000':'0'};line-height:1.2;`;
+    div.appendChild(span);
+  } else if(el.type==='image'||el.type==='gif'){
+    const img=document.createElement('img');
+    img.src=el.url;
+    img.style.cssText=`display:block;width:${el.width||300}px;height:${el.height||300}px;object-fit:cover;border-radius:${el.borderRadius||0}px;opacity:${el.opacity!==undefined?el.opacity:1};`;
+    div.appendChild(img);
+  } else if(el.type==='video'){
+    const vid=document.createElement('video');
+    vid.src=el.url;
+    vid.loop=true;vid.playsInline=true;
+    vid.muted=el.muted!==false;
+    vid.volume=el.volume||1;
+    vid.style.cssText=`display:block;width:${el.width||400}px;height:${el.height||300}px;object-fit:cover;border-radius:${el.borderRadius||0}px;opacity:${el.opacity!==undefined?el.opacity:1};`;
+    if(!el.paused)vid.play().catch(()=>{});
+    div.appendChild(vid);
+  }
+
+  canvas.appendChild(div);
+}
+
+function applyUpdate(changes){
+  const div=document.querySelector(`[data-id="${changes.id}"]`);
+  if(!div)return;
+  const el=elements.find(e=>e.id===changes.id);
+  if(!el)return;
+
+  if(changes.x!==undefined)div.style.left=el.x+'px';
+  if(changes.y!==undefined)div.style.top=el.y+'px';
+
+  if(el.type==='text'){
+    const span=div.querySelector('span');
+    if(!span)return;
+    const alpha=(el.bgOpacity||0)/100;
+    const hx=el.bgColor||'#000000';
+    const r=parseInt(hx.slice(1,3),16),g=parseInt(hx.slice(3,5),16),b=parseInt(hx.slice(5,7),16);
+    span.textContent=el.text;
+    span.style.fontFamily=el.font||'Impact';
+    span.style.fontSize=(el.fontSize||60)+'px';
+    span.style.color=el.color||'#fff';
+    span.style.fontWeight=el.bold?'900':'400';
+    span.style.fontStyle=el.italic?'italic':'normal';
+    span.style.background=`rgba(${r},${g},${b},${alpha})`;
+    span.style.textShadow=el.shadow?'2px 2px 6px rgba(0,0,0,0.8)':'none';
+    span.style.webkitTextStroke=el.outline?'2px #000':'0';
+  } else if(el.type==='image'||el.type==='gif'){
+    const img=div.querySelector('img');
+    if(!img)return;
+    img.style.width=(el.width||300)+'px';
+    img.style.height=(el.height||300)+'px';
+    img.style.borderRadius=(el.borderRadius||0)+'px';
+    img.style.opacity=el.opacity!==undefined?el.opacity:1;
+  } else if(el.type==='video'){
+    const vid=div.querySelector('video');
+    if(!vid)return;
+    vid.style.width=(el.width||400)+'px';
+    vid.style.height=(el.height||300)+'px';
+    vid.style.borderRadius=(el.borderRadius||0)+'px';
+    vid.style.opacity=el.opacity!==undefined?el.opacity:1;
+    vid.muted=el.muted!==false;
+    if(el.volume!==undefined)vid.volume=el.volume;
+    if(changes.paused!==undefined){if(el.paused)vid.pause();else vid.play().catch(()=>{});}
+  }
+}
+
+connectWS();
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stream Overlay — Mods</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">🎬 StreamOverlay</div>
+  <div class="header-right">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText" class="status-label">Conectando...</span>
+    <button class="btn btn-danger btn-sm" id="btnClear">🗑 Limpiar todo</button>
+    <a href="/canvas/" target="_blank" class="btn btn-sm">🖥 Ver lienzo</a>
+  </div>
+</header>
+
+<div class="toolbar">
+  <button class="btn btn-primary" id="btnText">✏️ Texto</button>
+  <label class="btn">
+    🖼 Imagen
+    <input type="file" id="inputImage" accept="image/jpeg,image/png,image/webp" style="display:none">
+  </label>
+  <label class="btn">
+    🎞 GIF
+    <input type="file" id="inputGif" accept="image/gif" style="display:none">
+  </label>
+  <label class="btn">
+    🎥 Video
+    <input type="file" id="inputVideo" accept="video/mp4,video/webm,video/ogg" style="display:none">
+  </label>
+</div>
+
+<div class="main">
+
+  <aside class="sidebar">
+    <div class="sidebar-title">Elementos (<span id="elCount">0</span>)</div>
+    <div class="el-list" id="elList">
+      <p class="empty-msg">Sin elementos todavia.</p>
+    </div>
+  </aside>
+
+  <section class="canvas-area">
+    <div class="canvas-bar">
+      Vista previa &nbsp;<span class="canvas-dim">1920x1080 · Arrastra · Shift+flechas para precisión</span>
+    </div>
+    <div class="canvas-wrap">
+      <div id="preview"></div>
+    </div>
+  </section>
+
+  <aside class="props">
+    <div class="sidebar-title">Propiedades</div>
+    <div id="propsBody" class="props-body">
+      <div class="no-sel">
+        <div style="font-size:2rem;margin-bottom:8px">🎛</div>
+        Selecciona un elemento
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- TEXT MODAL -->
+<div class="modal-bg hidden" id="textModal">
+  <div class="modal">
+    <h2>Agregar Texto</h2>
+    <textarea id="txtContent" placeholder="Escribe aqui..." rows="3"></textarea>
+    <div class="modal-row">
+      <div class="field">
+        <div class="field-label">Fuente</div>
+        <select class="input" id="txtFont">
+          <option value="Syne">Syne</option>
+          <option value="Space Mono">Space Mono</option>
+          <option value="Arial">Arial</option>
+          <option value="Impact">Impact</option>
+          <option value="Georgia">Georgia</option>
+          <option value="Comic Sans MS">Comic Sans</option>
+          <option value="Verdana">Verdana</option>
+        </select>
+      </div>
+      <div class="field" style="flex:0 0 90px">
+        <div class="field-label">Tamano</div>
+        <input class="input" type="number" id="txtSize" value="48" min="8" max="400">
+      </div>
+    </div>
+    <div class="modal-row">
+      <div class="field">
+        <div class="field-label">Color texto</div>
+        <input type="color" id="txtColor" value="#ffffff" style="width:100%;height:34px;border-radius:6px;border:1px solid var(--border);cursor:pointer">
+      </div>
+      <div class="field">
+        <div class="field-label">Color fondo</div>
+        <input type="color" id="txtBgColor" value="#000000" style="width:100%;height:34px;border-radius:6px;border:1px solid var(--border);cursor:pointer">
+      </div>
+      <div class="field" style="flex:0 0 90px">
+        <div class="field-label">Opac fondo %</div>
+        <input class="input" type="number" id="txtBgOp" value="0" min="0" max="100">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="txtCancel">Cancelar</button>
+      <button class="btn btn-primary" id="txtConfirm">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CROP MODAL -->
+<div class="modal-bg hidden" id="cropModal">
+  <div class="modal" style="width:620px;max-width:96vw">
+    <h2>Recortar imagen</h2>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:8px">Arrastra el recuadro para seleccionar el area.</p>
+    <div class="crop-wrap" id="cropWrap">
+      <img id="cropImg" src="" alt="" style="max-width:100%;max-height:55vh;display:block">
+      <div id="cropBox"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="cropCancel">Cancelar</button>
+      <button class="btn btn-primary" id="cropConfirm">Aplicar recorte</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!--<script src="/socket.io/socket.io.js"></script> -->
+<script src="panel.js"></script>
+</body>
+</html>
